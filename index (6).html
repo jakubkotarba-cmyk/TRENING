@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dziennik Treningowy ABCD</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #161920;
+      --panel-2: #1d212b;
+      --border: #2a2f3d;
+      --text: #eef1f6;
+      --muted: #8b94a7;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --orange: #fb923c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.35;
+      padding: 10px;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand span {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .plan-tabs, .period-tabs {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .plan-tab, .period-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .period-tab {
+      font-size: 11px;
+      padding: 4px 8px;
+    }
+    .plan-tab:hover, .period-tab:hover { color: var(--text); }
+    .plan-tab.active, .period-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    input[type="date"], input[type="text"], input[type="number"], select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      transition: 0.15s;
+    }
+    button:hover { background: #262b38; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+    .btn-danger:hover { background: rgba(239,68,68,0.15); }
+    .btn-mini { padding: 2px 6px; font-size: 11px; }
+    .btn-info {
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.4);
+      background: rgba(59, 130, 246, 0.1);
+      padding: 2px 7px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .btn-info:hover {
+      background: rgba(59, 130, 246, 0.22);
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .dashboard { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #dbeafe;
+    }
+    .muted { color: var(--muted); font-size: 11px; }
+
+    /* Exercise list */
+    .exercise-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ex-row {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: grid;
+      grid-template-columns: 18px 1fr auto;
+      gap: 6px 10px;
+      align-items: start;
+    }
+    .ex-row.done {
+      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(34, 197, 94, 0.05);
+    }
+    .ex-check {
+      margin-top: 3px;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+    .ex-main { min-width: 0; }
+    .ex-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .ex-name {
+      font-weight: 700;
+      font-size: 13px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 1px 4px;
+      width: 100%;
+    }
+    .ex-name:hover, .ex-name:focus {
+      background: var(--bg);
+      border-color: var(--border);
+    }
+    .sets-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .set-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 4px;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .set-pill input {
+      width: 44px;
+      padding: 2px 3px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      text-align: center;
+      -moz-appearance: textfield;
+    }
+    .set-pill input::-webkit-outer-spin-button,
+    .set-pill input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .set-pill .del-set {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 3px;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .set-pill .del-set:hover { color: var(--red); background: transparent; }
+
+    .prev-sets-hint {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--orange);
+      font-weight: 600;
+      letter-spacing: 0.1px;
+    }
+
+    .ex-metrics {
+      text-align: right;
+      min-width: 96px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+    .metric-vol { font-weight: 700; font-size: 12px; }
+    .metric-top { font-size: 11px; color: var(--muted); }
+    .diff-up { color: var(--green); font-size: 11px; font-weight: 700; }
+    .diff-down { color: var(--red); font-size: 11px; font-weight: 700; }
+    .diff-eq { color: var(--muted); font-size: 11px; }
+
+    .add-ex-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .add-ex-bar input { flex: 1; }
+
+    /* Stats column */
+    .stats-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .kpi-val { font-size: 18px; font-weight: 800; letter-spacing: -0.2px; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .chart-box {
+      height: 190px;
+      position: relative;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 5px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--panel-2); }
+    .col-actions { width: 32px; text-align: right; }
+    .btn-del-row {
+      padding: 1px 6px;
+      font-size: 12px;
+      line-height: 1.2;
+      color: #fca5a5;
+      border-color: rgba(239,68,68,0.35);
+      background: transparent;
+    }
+    .btn-del-row:hover {
+      background: rgba(239,68,68,0.18);
+    }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+    .toast {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      background: #14532d;
+      color: #dcfce7;
+      border: 1px solid #22c55e;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+    .save-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .save-status.dirty {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .save-status.saved {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    /* Modal podglądu techniki ćwiczenia */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      padding: 14px 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .modal-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #dbeafe;
+      line-height: 1.3;
+    }
+    .modal-close {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+    .modal-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--orange);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    .modal-list {
+      margin-left: 16px;
+      color: var(--text);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .modal-tip {
+      margin-top: 8px;
+      background: rgba(251, 146, 60, 0.1);
+      border: 1px solid rgba(251, 146, 60, 0.35);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: #fed7aa;
+    }
+    .modal-actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .btn-yt {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .btn-yt:hover { background: #b91c1c; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      Dziennik Treningowy <span>ABCD</span>
+    </div>
+
+    <div class="controls">
+      <div class="plan-tabs" id="planTabs">
+        <button class="plan-tab active" data-plan="A">A</button>
+        <button class="plan-tab" data-plan="B">B</button>
+        <button class="plan-tab" data-plan="C">C</button>
+        <button class="plan-tab" data-plan="D">D</button>
+      </div>
+
+      <input type="date" id="workoutDate" title="Data treningu" />
+      <button class="btn-primary" id="saveBtn">Zapisz trening</button>
+      <button class="btn-danger" id="deleteCurrentBtn" title="Usuń zapisany trening z tej daty">Usuń trening</button>
+      <button id="exportBtn" title="Eksportuj kopię zapasową JSON">Eksport</button>
+      <button id="importBtn" title="Importuj kopię JSON">Import</button>
+      <input type="file" id="importFile" accept=".json" hidden />
+      <button class="btn-danger" id="resetBtn" title="Przywróć Twój domyślny plan A/B/C/D">Reset planu</button>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <!-- Lewa kolumna: wszystkie ćwiczenia jednym rzutem oka -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="planTitle">Trening A</div>
+          <div class="muted" id="lastWorkoutInfo">Każda seria może mieć inny ciężar i liczbę powtórzeń</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="save-status saved" id="saveStatus">Zapisano</span>
+          <div class="muted" id="progressSummary">0 / 0 zrobione</div>
+        </div>
+      </div>
+
+      <div class="exercise-list" id="exerciseList"></div>
+
+      <div class="add-ex-bar">
+        <input type="text" id="newExInput" placeholder="Dodaj nowe ćwiczenie do tego planu..." />
+        <button id="addExBtn">+ Ćwiczenie</button>
+      </div>
+    </section>
+
+    <!-- Prawa kolumna: statystyki, wykres i ostatnie 5 treningów -->
+    <section class="stats-stack">
+      <div class="card">
+        <div class="card-header" style="margin-bottom:6px;">
+          <div>
+            <div class="card-title">Statystyki</div>
+            <div class="muted" id="statsScope">Plan A • bieżący trening</div>
+          </div>
+          <div class="period-tabs" id="periodTabs">
+            <button class="period-tab active" data-period="day" title="Bieżący trening">Dzień</button>
+            <button class="period-tab" data-period="week" title="Bieżący tydzień">Tydz.</button>
+            <button class="period-tab" data-period="month" title="Bieżący miesiąc">Mies.</button>
+            <button class="period-tab" data-period="quarter" title="Bieżący kwartał">Kw.</button>
+            <button class="period-tab" data-period="year" title="Bieżący rok">Rok</button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Łączna objętość (tonaż)</div>
+            <div class="kpi-val" id="kpiVolume">0 kg</div>
+            <div class="kpi-sub" id="kpiVolumeDiff">vs ostatni</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Wszystkie serie</div>
+            <div class="kpi-val" id="kpiSets">0</div>
+            <div class="kpi-sub" id="kpiReps">0 powtórzeń</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Top Set (maks ciężar)</div>
+            <div class="kpi-val" id="kpiTopSet">0 kg</div>
+            <div class="kpi-sub" id="kpiTopSetEx">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label" id="kpiCountLabel">Zapisane treningi</div>
+            <div class="kpi-val" id="kpiCount">0</div>
+            <div class="kpi-sub" id="kpiCountSub">Łącznie w bazie</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Wykres progresu</div>
+          <select id="chartExerciseSelect" style="max-width: 220px;"></select>
+        </div>
+        <div class="chart-box">
+          <canvas id="progressChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" style="margin-bottom:4px;">
+          <div class="card-title">Ostatnie 5 treningów</div>
+          <span class="muted">Kliknij wiersz, aby wczytać • × usuwa</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Plan</th>
+              <th>Serie</th>
+              <th>Tonaż</th>
+              <th class="col-actions"></th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal z opisem techniki i linkiem do YouTube -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="modal-head">
+        <div class="modal-title" id="guideTitle">Instrukcja ćwiczenia</div>
+        <button class="modal-close" id="guideCloseBtn" title="Zamknij">×</button>
+      </div>
+      <div class="modal-section-label">Jak wykonać poprawnie</div>
+      <ol class="modal-list" id="guideSteps"></ol>
+      <div class="modal-tip" id="guideTip"></div>
+      <div class="modal-actions">
+        <a class="btn-yt" id="guideYtLink" href="#" target="_blank" rel="noopener noreferrer">▶ Zobacz wideo na YouTube</a>
+        <button id="guideDoneBtn">Zamknij</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Zapisano!</div>
+
+  <script>
+    const STORAGE_KEY = 'gym_abcd_v4';
+
+    const PLAN_TITLES = {
+      A: 'Trening A — Plecy (grubość) + Tył barku + Biceps',
+      B: 'Trening B — Klatka (góra/środek) + Bok barku + Triceps',
+      C: 'Trening C — Plecy (szerokość) + Barki (przód/bok) + Biceps',
+      D: 'Trening D — Klatka (dół/rozciągnięcie) + Triceps + Tył barku'
+    };
+
+    const EXERCISE_GUIDES = [
+      {
+        match: 'Barbell Bent-Over Row',
+        steps: [
+          'Stań w rozkroku na szerokość barków, chwyć sztangę nachwytem nieco szerzej niż barki.',
+          'Wypchnij biodra w tył, ugnij lekko kolana i pochyl tułów do ok. 45° z prostymi plecami.',
+          'Przyciągnij sztangę do dolnej części brzucha/pępka, prowadząc łokcie blisko ciała i mocno spinając łopatki.',
+          'Kontrolowanie opuść sztangę do pełnego rozciągnięcia mięśni grzbietu.'
+        ],
+        tip: 'Nie bujaj tułowiem — trzymaj napięty brzuch przez całą serię.'
+      },
+      {
+        match: 'Chest-Supported Dumbbell Row',
+        steps: [
+          'Ustaw ławkę na ok. 30–45° i oprzyj na niej klatkę piersiową oraz brzuch.',
+          'Zacznij z ramionami swobodnie opuszczonymi i hantlami w dłoniach.',
+          'Przyciągnij hantle w stronę bioder, ściągając łopatki do siebie w górnym punkcie (pauza 1 sek).',
+          'Powoli opuść ciężar w dół, nie odrywając klatki od ławki.'
+        ],
+        tip: 'Wyobraź sobie, że ciągniesz łokciami do tyłu, a nie samymi dłońmi.'
+      },
+      {
+        match: 'Reverse Pec Deck',
+        steps: [
+          'Usiądź przodem do oparcia maszyny, ustaw siedzisko tak, aby ramiona były równolegle do podłogi.',
+          'Chwyć uchwyty neutralnie (lub nachwytem) z lekko ugiętymi łokciami.',
+          'Rozwiedź ramiona na boki po szerokim łuku, skupiając się na pracy tylnego aktonu barku.',
+          'Wróć powoli, nie dopuszczając do stuknięcia ciężaru.'
+        ],
+        tip: 'Nie ściskaj zbyt mocno samych łopatek na początku ruchu — niech pracuje tył barku.'
+      },
+      {
+        match: 'EZ-Bar Bicep Curl',
+        steps: [
+          'Stań prosto z łamanym gryfem trzymanym podchwytem na szerokość barków.',
+          'Przyklej łokcie do boków tułowia i napnij brzuch oraz pośladki.',
+          'Ugnij ramiona, podnosząc sztangę do wysokości klatki piersiowej i mocno napinając biceps.',
+          'Opuść sztangę wolniej (2–3 sek) prawie do pełnego wyprostu.'
+        ],
+        tip: 'Nie wypychaj łokci mocno do przodu i nie odchylaj pleców w tył.'
+      },
+      {
+        match: 'Incline Dumbbell Curl',
+        steps: [
+          'Ustaw ławkę skośną na ok. 45–60° i oprzyj stabilnie plecy oraz głowę.',
+          'Puść ramiona swobodnie za linią tułowia, aby rozciągnąć głowę długą bicepsa.',
+          'Uginaj ramiona z supinacją (obróć nadgarstki małym palcem na zewnątrz podczas ruchu w górę).',
+          'Wróć do pełnego, kontrolowanego rozciągnięcia.'
+        ],
+        tip: 'Nie unoś barków — ruch zachodzi wyłącznie w stawie łokciowym.'
+      },
+      {
+        match: 'Incline Dumbbell Press',
+        steps: [
+          'Ustaw ławkę na 30°, usiądź ze ściągniętymi łopatkami i stopami mocno zapartymi o podłogę.',
+          'Unieś hantle nad górną część klatki z łokciami ustawionymi pod kątem ok. 45° do tułowia.',
+          'Opuść hantle powoli obok klatki, czując rozciągnięcie.',
+          'Wypchnij hantle dynamicznie w górę bez uderzania ich o siebie.'
+        ],
+        tip: 'Zbyt stromy kąt ławki (np. 60°) przenosi pracę z klatki na przód barków.'
+      },
+      {
+        match: 'Converging Chest Press',
+        steps: [
+          'Ustaw siedzisko tak, aby uchwyty znajdowały się na wysokości środka/dolnej części klatki.',
+          'Oprzyj plecy, ściągnij łopatki i lekko wypnij klatkę do przodu.',
+          'Wypchnij uchwyty przed siebie, nie blokując całkowicie łokci na końcu.',
+          'Kontrolowanie wróć, zatrzymując ruch przed pełnym rozluźnieniem mięśni.'
+        ],
+        tip: 'Idealne ćwiczenie do bezpiecznego zbliżenia się do upadku mięśniowego.'
+      },
+      {
+        match: 'Dumbbell Lateral Raises',
+        steps: [
+          'Stań prosto lub z minimalnym pochyleniem tułowia, trzymając hantle przy bokach.',
+          'Unieś ramiona na boki (lekko przed linią ciała, ok. 15–20°) do wysokości barków.',
+          'W górze dłonie powinny być lekko pochylone, jakbyś wylewał wodę z dzbanka (lub neutralnie).',
+          'Powoli opuść hantle, nie tracąc napięcia.'
+        ],
+        tip: 'Prowadź ruch łokciami i nie wzruszaj ramionami (nie angażuj nadmiernie kapturów).'
+      },
+      {
+        match: 'EZ-Bar Skullcrusher',
+        steps: [
+          'Połóż się na ławce płaskiej i unieś sztangę łamaną nad klatkę, lekko odchylając ramiona za głowę.',
+          'Zablokuj łokcie w jednej pozycji (nie rozchylaj ich na boki).',
+          'Zginaj przedramiona, opuszczając gryf za głowę lub nad czoło.',
+          'Wyprostuj ramiona siłą tricepsa, wracając do pozycji wyjściowej.'
+        ],
+        tip: 'Lekkie cofnięcie ramion utrzymuje stałe napięcie w tricepsie także na górze.'
+      },
+      {
+        match: 'Cable Tricep Pushdown',
+        steps: [
+          'Stań blisko wyciągu górnego, chwyć drążek nachwytem i lekko pochyl tułów.',
+          'Przyklej łokcie do boków ciała.',
+          'Prostuj ramiona w dół aż do pełnego napięcia tricepsów na dole.',
+          'Wróć kontrolowanie do kąta ok. 90° w łokciu.'
+        ],
+        tip: 'Nie unoś łokci przy powrocie ciężaru w górę.'
+      },
+      {
+        match: 'Wide-Grip Lat Pulldown',
+        steps: [
+          'Usiądź stabilnie z udami zablokowanymi pod wałkiem i chwyć drążek szerzej niż barki.',
+          'Lekko odchyl tułów w tył, wypnij klatkę i zacznij ruch od opuszczenia łopatek w dół.',
+          'Ściągnij drążek do górnej części klatki piersiowej, kierując łokcie w dół i lekko do przodu.',
+          'Powoli wróć do pełnego rozciągnięcia pleców.'
+        ],
+        tip: 'Nie ciągnij drążka za kark — to niepotrzebnie obciąża barki.'
+      },
+      {
+        match: 'Seated Cable Row',
+        steps: [
+          'Usiądź na ławce wyciągu dolnego, oprzyj stopy i lekko ugnij kolana.',
+          'Utrzymaj proste plecy i wypiętą klatkę piersiową.',
+          'Przyciągnij uchwyt do dolnej części brzucha, mocno ściągając łopatki na 1 sekundę.',
+          'Wypuść ramiona do przodu, pozwalając barkom lekko się rozciągnąć bez garbienia odcinka lędźwiowego.'
+        ],
+        tip: 'Unikaj mocnego bujania się w przód i w tył.'
+      },
+      {
+        match: 'Seated Dumbbell Shoulder Press',
+        steps: [
+          'Ustaw oparcie ławki na ok. 75–85° (lekki kąt jest zdrowszy dla barków niż pionowe 90°).',
+          'Ułóż hantle na wysokości uszu z łokciami lekko wysuniętymi do przodu (nie dokładnie w linii barków).',
+          'Wypchnij hantle nad głowę do prawie pełnego wyprostu.',
+          'Kontrolowanie opuść do pozycji startowej.'
+        ],
+        tip: 'Trzymaj odcinek lędźwiowy dociśnięty do oparcia.'
+      },
+      {
+        match: 'Cable Lateral Raises',
+        steps: [
+          'Ustaw linkę wyciągu na samym dole i stań bokiem do bramy.',
+          'Złap uchwyt ręką dalszą od maszyny (linka idzie przed lub za ciałem).',
+          'Unoś ramię bokiem do wysokości barku, utrzymując stałe napięcie.',
+          'Powoli opuść rękę z powrotem.'
+        ],
+        tip: 'Wyciąg daje mocniejsze napięcie już od samego dołu ruchu niż hantle.'
+      },
+      {
+        match: 'Dumbbell Hammer Curl',
+        steps: [
+          'Stań prosto z hantlami wzdłuż ciała chwytem neutralnym (kciuki skierowane do przodu).',
+          'Utrzymuj łokcie nieruchomo przy tułowiu.',
+          'Uginaj ramiona naprzemiennie lub jednocześnie do wysokości barków.',
+          'Kontrolowanie opuść ciężar w dół.'
+        ],
+        tip: 'Świetnie buduje mięsień ramienny i przedramię — nie machaj tułowiem.'
+      },
+      {
+        match: 'Flat Barbell Bench Press',
+        steps: [
+          'Połóż się na ławce z oczami pod gryfem, ściągnij łopatki i oprzyj stopy stabilnie na podłodze.',
+          'Chwyć sztangę nieco szerzej niż barki i zdejmij ją nad klatkę.',
+          'Opuść sztangę kontrolowanie na dolną część klatki piersiowej (łokcie pod kątem ok. 45°).',
+          'Wypchnij ją lekko po łuku w stronę nad barkami.'
+        ],
+        tip: 'Nie odbijaj sztangi od klatki — krótka pauza poprawia siłę i bezpieczeństwo.'
+      },
+      {
+        match: 'Pec Deck',
+        steps: [
+          'Ustaw siedzisko tak, aby ramiona były nieco niżej niż linia barków.',
+          'Oprzyj plecy, ściągnij łopatki i lekko wypnij klatkę.',
+          'Zbliż ramiona przed sobą, skupiając się na mocnym spięciu klatki piersiowej (1 sek).',
+          'Otwieraj ramiona powoli aż do przyjemnego rozciągnięcia.'
+        ],
+        tip: 'Wyobraź sobie, że obejmujesz duże drzewo — nie prostuj całkowicie łokci.'
+      },
+      {
+        match: 'Tricep Dips',
+        steps: [
+          'Złap poręcze i utrzymuj tułów możliwie pionowo (większy akcent na triceps niż na klatkę).',
+          'Powoli uginaj łokcie, schodząc w dół do kąta ok. 90° w stawie łokciowym.',
+          'Wypchnij się w górę siłą ramion, nie tracąc stabilizacji barków.'
+        ],
+        tip: 'Jeśli czujesz dyskomfort w barkach, nie schodź zbyt głęboko.'
+      },
+      {
+        match: 'Overhead Cable Tricep Extension',
+        steps: [
+          'Ustaw linę na dole lub środku wyciągu i stań tyłem do maszyny w lekkim wykroku.',
+          'Unieś ramiona za głowę z łokciami skierowanymi w górę/lekko w przód.',
+          'Wyprostuj przedramiona nad głową, rozchylając lekko końcówki liny na końcu.',
+          'Powoli wróć za głowę do pełnego rozciągnięcia głowy długiej tricepsa.'
+        ],
+        tip: 'Trzymaj napięty brzuch, żeby nie wyginać nadmiernie pleców w łuk.'
+      },
+      {
+        match: 'Cable Rear Delt Fly',
+        steps: [
+          'Ustaw linki w bramie na wysokości barków lub nieco wyżej.',
+          'Chwyć lewą linkę prawą ręką i prawą lewą (na krzyż), cofnij się o krok.',
+          'Pochyl lekko tułów i odwodź ramiona po szerokim łuku na boki.',
+          'Kontrolowanie wróć do skrzyżowania przed klatką.'
+        ],
+        tip: 'Mniejszy ciężar i dłuższe powolne powtórzenia dają najlepszy efekt na tył barku.'
+      }
+    ];
+
+    function getExerciseGuide(exName) {
+      const found = EXERCISE_GUIDES.find(g => exName.toLowerCase().includes(g.match.toLowerCase()));
+      if (found) return found;
+      return {
+        steps: [
+          'Ustaw stabilną pozycję wyjściową, napnij brzuch i kontroluj postawę.',
+          'Wykonaj fazę koncentryczną (podnoszenie/przyciąganie) pewnie i bez szarpania.',
+          'Zatrzymaj ruch na moment w punkcie maksymalnego napięcia mięśnia.',
+          'Opuść ciężar powoli (2–3 sek) z pełną kontrolą.'
+        ],
+        tip: 'Kliknij przycisk poniżej, aby szybko obejrzeć poprawną technikę na YouTube.'
+      };
+    }
+
+    function openExerciseGuide(exName) {
+      const guide = getExerciseGuide(exName);
+      $('guideTitle').textContent = exName;
+
+      const stepsEl = $('guideSteps');
+      stepsEl.innerHTML = '';
+      guide.steps.forEach(s => {
+        const li = document.createElement('li');
+        li.textContent = s;
+        stepsEl.appendChild(li);
+      });
+
+      $('guideTip').textContent = `Wskazówka: ${guide.tip}`;
+
+      // Wyciągnij angielską nazwę z nawiasu, jeśli jest, aby trafniej wyszukać na YouTube
+      const parenMatch = exName.match(/\(([^)]+)\)/);
+      const searchQuery = parenMatch ? `${parenMatch[1]} proper form` : `${exName} technika`;
+      $('guideYtLink').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`;
+
+      $('guideModal').classList.add('open');
+    }
+
+    function closeExerciseGuide() {
+      $('guideModal').classList.remove('open');
+    }
+
+    function createSeedState() {
+      return {
+        templates: {
+          A: [
+            { name: 'plecy - wiosłowanie sztangą w opadzie tułowia (Barbell Bent-Over Row) [3s 8-10p]', sets: [{ w: 60, r: 10 }, { w: 65, r: 9 }, { w: 70, r: 8 }] },
+            { name: 'plecy - wiosłowanie hantlem w oparciu o ławkę (Chest-Supported Dumbbell Row) [3s 10-12p]', sets: [{ w: 22, r: 12 }, { w: 24, r: 10 }, { w: 24, r: 10 }] },
+            { name: 'barki (tył) - odwodzenie ramion na maszynie / odwrócone rozpiętki (Reverse Pec Deck / Rear Delt Fly) [3s 12-15p]', sets: [{ w: 35, r: 15 }, { w: 40, r: 13 }, { w: 40, r: 12 }] },
+            { name: 'biceps - uginanie ramion ze sztangą łamaną stojąc (EZ-Bar Bicep Curl) [3s 8-12p]', sets: [{ w: 25, r: 12 }, { w: 27.5, r: 10 }, { w: 30, r: 8 }] },
+            { name: 'biceps - uginanie ramion z hantlami z supinacją na ławce skośnej (Incline Dumbbell Curl) [2s 10-12p]', sets: [{ w: 10, r: 12 }, { w: 12, r: 10 }] }
+          ],
+          B: [
+            { name: 'klatka - wyciskanie hantli na ławce dodatniej (Incline Dumbbell Press) [3s 8-10p]', sets: [{ w: 26, r: 10 }, { w: 28, r: 9 }, { w: 30, r: 8 }] },
+            { name: 'klatka - wyciskanie na maszynie zbieżnej / hammer (Converging Chest Press) [3s 10-12p]', sets: [{ w: 50, r: 12 }, { w: 55, r: 11 }, { w: 60, r: 10 }] },
+            { name: 'barki (bok) - wznosy ramion bokiem z hantlami (Dumbbell Lateral Raises) [4s 12-15p]', sets: [{ w: 10, r: 15 }, { w: 12, r: 14 }, { w: 12, r: 13 }, { w: 12, r: 12 }] },
+            { name: 'triceps - wyciskanie francuskie sztangą łamaną leżąc (EZ-Bar Skullcrusher) [3s 8-12p]', sets: [{ w: 25, r: 12 }, { w: 27.5, r: 10 }, { w: 30, r: 8 }] },
+            { name: 'triceps - prostowanie ramion na wyciągu górnym z drążkiem/sztywnym uchwytem (Cable Tricep Pushdown) [2s 12-15p]', sets: [{ w: 30, r: 15 }, { w: 35, r: 12 }] }
+          ],
+          C: [
+            { name: 'plecy - ściąganie drążka wyciągu górnego szerokim chwytem (Wide-Grip Lat Pulldown) [3s 8-12p]', sets: [{ w: 55, r: 12 }, { w: 60, r: 10 }, { w: 65, r: 8 }] },
+            { name: 'plecy - przyciąganie rączki wyciągu dolnego siedząc (Seated Cable Row) [3s 10-12p]', sets: [{ w: 55, r: 12 }, { w: 60, r: 11 }, { w: 65, r: 10 }] },
+            { name: 'barki - wyciskanie hantli siedząc (Seated Dumbbell Shoulder Press) [3s 8-10p]', sets: [{ w: 20, r: 10 }, { w: 22, r: 9 }, { w: 24, r: 8 }] },
+            { name: 'barki (bok) - wznosy ramion bokiem na wyciągu dolnym (Cable Lateral Raises) [3s 12-15p]', sets: [{ w: 7.5, r: 15 }, { w: 10, r: 13 }, { w: 10, r: 12 }] },
+            { name: 'biceps - uginanie ramion chwytem młotkowym z hantlami (Dumbbell Hammer Curl) [3s 10-12p]', sets: [{ w: 12, r: 12 }, { w: 14, r: 11 }, { w: 14, r: 10 }] }
+          ],
+          D: [
+            { name: 'klatka - wyciskanie sztangi na ławce płaskiej (Flat Barbell Bench Press) [3s 6-10p]', sets: [{ w: 75, r: 10 }, { w: 80, r: 8 }, { w: 85, r: 6 }] },
+            { name: 'klatka - rozpiętki na maszynie / bramie (Pec Deck / Cable Fly) [3s 12-15p]', sets: [{ w: 40, r: 15 }, { w: 45, r: 13 }, { w: 45, r: 12 }] },
+            { name: 'triceps - wyciskanie na poręczach z naciskiem na triceps (Tricep Dips) [3s 8-12p]', sets: [{ w: 10, r: 12 }, { w: 15, r: 10 }, { w: 15, r: 8 }] },
+            { name: 'triceps - prostowanie ramion nad głową na wyciągu z liną (Overhead Cable Tricep Extension) [3s 10-15p]', sets: [{ w: 25, r: 15 }, { w: 30, r: 12 }, { w: 30, r: 10 }] },
+            { name: 'barki (tył) - wznosy w opadzie tułowia z linkami wyciągu (Cable Rear Delt Fly) [3s 15-20p]', sets: [{ w: 7.5, r: 20 }, { w: 10, r: 17 }, { w: 10, r: 15 }] }
+          ]
+        },
+        workouts: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) throw new Error('empty');
+        const parsed = JSON.parse(raw);
+        if (!parsed.templates || !Array.isArray(parsed.workouts)) throw new Error('invalid');
+        return parsed;
+      } catch {
+        const seed = createSeedState();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+        return seed;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10);
+    }
+
+    let state = loadState();
+    let currentPlan = 'A';
+    let currentDate = todayISO();
+    let currentPeriod = 'day';
+    let draftExercises = [];
+    let chartInstance = null;
+    let hasUnsavedChanges = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function setSaveStatus(status, label) {
+      const el = $('saveStatus');
+      if (!el) return;
+      el.className = `save-status ${status}`;
+      el.textContent = label;
+    }
+
+    function markDirty() {
+      hasUnsavedChanges = true;
+      setSaveStatus('dirty', 'Niezapisane zmiany — kliknij Zapisz');
+    }
+
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function getExVolume(ex) {
+      return (ex.sets || []).reduce((acc, s) => acc + (Number(s.w) || 0) * (Number(s.r) || 0), 0);
+    }
+
+    function getExTopSet(ex) {
+      return (ex.sets || []).reduce((max, s) => Math.max(max, Number(s.w) || 0), 0);
+    }
+
+    function getWorkoutVolume(exercises) {
+      return exercises.reduce((acc, ex) => acc + getExVolume(ex), 0);
+    }
+
+    function getLastWorkoutForPlan(plan, beforeDate) {
+      const list = state.workouts
+        .filter(w => w.plan === plan && (!beforeDate || w.date < beforeDate))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      return list[0] || null;
+    }
+
+    function getPeriodBounds(dateStr, period) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const ref = new Date(Date.UTC(y, m - 1, d));
+      let start, end, label;
+
+      if (period === 'week') {
+        const day = ref.getUTCDay() || 7;
+        start = new Date(ref);
+        start.setUTCDate(ref.getUTCDate() - (day - 1));
+        end = new Date(start);
+        end.setUTCDate(start.getUTCDate() + 6);
+        label = `Tydzień ${start.toISOString().slice(5, 10)} – ${end.toISOString().slice(5, 10)}`;
+      } else if (period === 'month') {
+        start = new Date(Date.UTC(y, m - 1, 1));
+        end = new Date(Date.UTC(y, m, 0));
+        const months = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
+        label = `${months[m - 1]} ${y}`;
+      } else if (period === 'quarter') {
+        const q = Math.floor((m - 1) / 3);
+        start = new Date(Date.UTC(y, q * 3, 1));
+        end = new Date(Date.UTC(y, q * 3 + 3, 0));
+        label = `Q${q + 1} ${y}`;
+      } else {
+        start = new Date(Date.UTC(y, 0, 1));
+        end = new Date(Date.UTC(y, 11, 31));
+        label = `Rok ${y}`;
+      }
+
+      return {
+        startISO: start.toISOString().slice(0, 10),
+        endISO: end.toISOString().slice(0, 10),
+        label
+      };
+    }
+
+    function updateDeleteCurrentBtn() {
+      const exists = state.workouts.some(w => w.plan === currentPlan && w.date === currentDate);
+      const btn = $('deleteCurrentBtn');
+      btn.disabled = !exists;
+      btn.textContent = exists ? `Usuń (${currentDate})` : 'Usuń trening';
+    }
+
+    function deleteWorkout(plan, date) {
+      const idx = state.workouts.findIndex(w => w.plan === plan && w.date === date);
+      if (idx < 0) return;
+      if (!confirm(`Usunąć zapisany Trening ${plan} z dnia ${date}? Statystyki zostaną przeliczone.`)) return;
+
+      state.workouts.splice(idx, 1);
+      saveState();
+      loadDraft(currentPlan, currentDate);
+      showToast(`Usunięto Trening ${plan} (${date})`);
+    }
+
+    function loadDraft(plan, date) {
+      currentPlan = plan;
+      currentDate = date;
+      $('workoutDate').value = date;
+      $('planTitle').textContent = PLAN_TITLES[plan] || `Trening ${plan}`;
+
+      document.querySelectorAll('.plan-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.plan === plan);
+      });
+
+      const exact = state.workouts.find(w => w.plan === plan && w.date === date);
+      if (exact) {
+        draftExercises = deepClone(exact.exercises);
+      } else {
+        const last = getLastWorkoutForPlan(plan, date);
+        if (last) {
+          draftExercises = deepClone(last.exercises).map(ex => ({ ...ex, done: false }));
+        } else {
+          draftExercises = deepClone(state.templates[plan] || []).map(ex => ({ ...ex, done: false }));
+        }
+      }
+
+      hasUnsavedChanges = false;
+      setSaveStatus('saved', exact ? 'Zapisano w bazie' : 'Szablon (niezapisany)');
+      updateDeleteCurrentBtn();
+      renderExercises();
+      renderChartSelect();
+      renderStats();
+      renderChart();
+      renderHistory();
+    }
+
+    function renderExercises() {
+      const container = $('exerciseList');
+      container.innerHTML = '';
+
+      const prevWorkout = getLastWorkoutForPlan(currentPlan, currentDate);
+      $('lastWorkoutInfo').textContent = prevWorkout
+        ? `Porównanie z ostatnim Treningiem ${currentPlan} (${prevWorkout.date})`
+        : 'Pierwszy trening tego planu — wpisz ciężary i kliknij Zapisz trening';
+
+      draftExercises.forEach((ex, exIdx) => {
+        const vol = getExVolume(ex);
+        const top = getExTopSet(ex);
+        const prevEx = prevWorkout ? prevWorkout.exercises.find(p => p.name === ex.name) : null;
+        let diffHtml = '<span class="diff-eq">nowe</span>';
+        if (prevEx) {
+          const prevVol = getExVolume(prevEx);
+          const diff = vol - prevVol;
+          if (diff > 0) diffHtml = `<span class="diff-up">▲ +${Math.round(diff)} kg</span>`;
+          else if (diff < 0) diffHtml = `<span class="diff-down">▼ ${Math.round(diff)} kg</span>`;
+          else diffHtml = `<span class="diff-eq">= 0 kg</span>`;
+        }
+
+        const row = document.createElement('div');
+        row.className = `ex-row ${ex.done ? 'done' : ''}`;
+
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.className = 'ex-check';
+        check.checked = !!ex.done;
+        check.addEventListener('change', () => {
+          draftExercises[exIdx].done = check.checked;
+          row.classList.toggle('done', check.checked);
+          renderProgressSummary();
+          markDirty();
+        });
+
+        const main = document.createElement('div');
+        main.className = 'ex-main';
+
+        const topBar = document.createElement('div');
+        topBar.className = 'ex-top';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'ex-name';
+        nameInput.value = ex.name;
+        nameInput.addEventListener('change', () => {
+          draftExercises[exIdx].name = nameInput.value.trim() || 'Ćwiczenie';
+          renderChartSelect();
+          renderChart();
+          markDirty();
+        });
+
+        const guideBtn = document.createElement('button');
+        guideBtn.className = 'btn-info';
+        guideBtn.textContent = '? Technika';
+        guideBtn.title = 'Zobacz jak wykonać to ćwiczenie';
+        guideBtn.addEventListener('click', () => openExerciseGuide(ex.name));
+
+        const delExBtn = document.createElement('button');
+        delExBtn.className = 'btn-mini btn-danger';
+        delExBtn.textContent = 'Usuń';
+        delExBtn.title = 'Usuń ćwiczenie';
+        delExBtn.addEventListener('click', () => {
+          draftExercises.splice(exIdx, 1);
+          renderExercises();
+          renderStats();
+          renderChartSelect();
+          renderChart();
+          markDirty();
+        });
+
+        topBar.appendChild(nameInput);
+        topBar.appendChild(guideBtn);
+        topBar.appendChild(delExBtn);
+
+        const setsWrap = document.createElement('div');
+        setsWrap.className = 'sets-wrap';
+
+        (ex.sets || []).forEach((s, setIdx) => {
+          const pill = document.createElement('div');
+          pill.className = 'set-pill';
+
+          const wIn = document.createElement('input');
+          wIn.type = 'number';
+          wIn.step = '0.5';
+          wIn.value = s.w;
+          wIn.title = 'Ciężar (kg)';
+          wIn.addEventListener('input', () => {
+            draftExercises[exIdx].sets[setIdx].w = parseFloat(wIn.value) || 0;
+            updateRowMetrics(row, exIdx, prevEx);
+            renderStats();
+            markDirty();
+          });
+
+          const sep = document.createElement('span');
+          sep.textContent = 'kg ×';
+
+          const rIn = document.createElement('input');
+          rIn.type = 'number';
+          rIn.step = '1';
+          rIn.value = s.r;
+          rIn.title = 'Powtórzenia';
+          rIn.addEventListener('input', () => {
+            draftExercises[exIdx].sets[setIdx].r = parseInt(rIn.value, 10) || 0;
+            updateRowMetrics(row, exIdx, prevEx);
+            renderStats();
+            markDirty();
+          });
+
+          const delSet = document.createElement('button');
+          delSet.className = 'del-set';
+          delSet.textContent = '×';
+          delSet.title = 'Usuń serię';
+          delSet.addEventListener('click', () => {
+            draftExercises[exIdx].sets.splice(setIdx, 1);
+            renderExercises();
+            renderStats();
+            markDirty();
+          });
+
+          pill.appendChild(wIn);
+          pill.appendChild(sep);
+          pill.appendChild(rIn);
+          pill.appendChild(delSet);
+          setsWrap.appendChild(pill);
+        });
+
+        const addSetBtn = document.createElement('button');
+        addSetBtn.className = 'btn-mini';
+        addSetBtn.textContent = '+ seria';
+        addSetBtn.addEventListener('click', () => {
+          const sets = draftExercises[exIdx].sets;
+          const lastSet = sets[sets.length - 1] || { w: 20, r: 10 };
+          sets.push({ w: lastSet.w, r: lastSet.r });
+          renderExercises();
+          renderStats();
+          markDirty();
+        });
+        setsWrap.appendChild(addSetBtn);
+
+        main.appendChild(topBar);
+        main.appendChild(setsWrap);
+
+        // Pomarańczowa podpowiedź z poprzedniego treningu pod seriami
+        if (prevEx && Array.isArray(prevEx.sets) && prevEx.sets.length > 0) {
+          const prevHint = document.createElement('div');
+          prevHint.className = 'prev-sets-hint';
+          const formatted = prevEx.sets.map(s => `${s.w}kg×${s.r}`).join(', ');
+          prevHint.textContent = `Poprzednio (${prevWorkout.date}): ${formatted}`;
+          main.appendChild(prevHint);
+        }
+
+        const metrics = document.createElement('div');
+        metrics.className = 'ex-metrics';
+        metrics.innerHTML = `
+          <div class="metric-vol">${Math.round(vol)} kg</div>
+          <div class="metric-top">Top: ${top} kg</div>
+          ${diffHtml}
+        `;
+
+        row.appendChild(check);
+        row.appendChild(main);
+        row.appendChild(metrics);
+        container.appendChild(row);
+      });
+
+      renderProgressSummary();
+    }
+
+    function updateRowMetrics(row, exIdx, prevEx) {
+      const ex = draftExercises[exIdx];
+      const vol = getExVolume(ex);
+      const top = getExTopSet(ex);
+      let diffHtml = '<span class="diff-eq">nowe</span>';
+      if (prevEx) {
+        const diff = vol - getExVolume(prevEx);
+        if (diff > 0) diffHtml = `<span class="diff-up">▲ +${Math.round(diff)} kg</span>`;
+        else if (diff < 0) diffHtml = `<span class="diff-down">▼ ${Math.round(diff)} kg</span>`;
+        else diffHtml = `<span class="diff-eq">= 0 kg</span>`;
+      }
+      const metrics = row.querySelector('.ex-metrics');
+      metrics.innerHTML = `
+        <div class="metric-vol">${Math.round(vol)} kg</div>
+        <div class="metric-top">Top: ${top} kg</div>
+        ${diffHtml}
+      `;
+    }
+
+    function renderProgressSummary() {
+      const doneCount = draftExercises.filter(e => e.done).length;
+      $('progressSummary').textContent = `${doneCount} / ${draftExercises.length} zrobione`;
+    }
+
+    function renderStats() {
+      if (currentPeriod === 'day') {
+        $('statsScope').textContent = `Plan ${currentPlan} • ${currentDate}`;
+        const totalVol = getWorkoutVolume(draftExercises);
+        let totalSets = 0;
+        let totalReps = 0;
+        let bestTop = 0;
+        let bestEx = '—';
+
+        draftExercises.forEach(ex => {
+          (ex.sets || []).forEach(s => {
+            totalSets++;
+            totalReps += Number(s.r) || 0;
+            if ((Number(s.w) || 0) > bestTop) {
+              bestTop = Number(s.w) || 0;
+              bestEx = ex.name;
+            }
+          });
+        });
+
+        $('kpiVolume').textContent = `${Math.round(totalVol).toLocaleString('pl-PL')} kg`;
+        $('kpiSets').textContent = totalSets;
+        $('kpiReps').textContent = `${totalReps} powtórzeń`;
+        $('kpiTopSet').textContent = `${bestTop} kg`;
+        $('kpiTopSetEx').textContent = bestEx.length > 26 ? bestEx.slice(0, 26) + '…' : bestEx;
+        $('kpiCountLabel').textContent = 'Zapisane treningi';
+        $('kpiCount').textContent = state.workouts.length;
+        $('kpiCountSub').textContent = 'Łącznie w bazie';
+
+        const prev = getLastWorkoutForPlan(currentPlan, currentDate);
+        if (prev) {
+          const diff = totalVol - getWorkoutVolume(prev.exercises);
+          const sign = diff > 0 ? '+' : '';
+          $('kpiVolumeDiff').textContent = `${sign}${Math.round(diff)} kg vs ${prev.date}`;
+          $('kpiVolumeDiff').style.color = diff > 0 ? 'var(--green)' : (diff < 0 ? 'var(--red)' : 'var(--muted)');
+        } else {
+          $('kpiVolumeDiff').textContent = 'brak wcześniejszego';
+          $('kpiVolumeDiff').style.color = 'var(--muted)';
+        }
+        return;
+      }
+
+      const { startISO, endISO, label } = getPeriodBounds(currentDate, currentPeriod);
+      const filtered = state.workouts.filter(w => w.date >= startISO && w.date <= endISO);
+
+      $('statsScope').textContent = `${label} (wszystkie plany)`;
+
+      let totalVol = 0;
+      let totalSets = 0;
+      let totalReps = 0;
+      let bestTop = 0;
+      let bestEx = '—';
+
+      filtered.forEach(w => {
+        totalVol += getWorkoutVolume(w.exercises || []);
+        (w.exercises || []).forEach(ex => {
+          (ex.sets || []).forEach(s => {
+            totalSets++;
+            totalReps += Number(s.r) || 0;
+            if ((Number(s.w) || 0) > bestTop) {
+              bestTop = Number(s.w) || 0;
+              bestEx = `${ex.name} (${w.plan})`;
+            }
+          });
+        });
+      });
+
+      const count = filtered.length;
+      const avgVol = count > 0 ? Math.round(totalVol / count) : 0;
+
+      $('kpiVolume').textContent = `${Math.round(totalVol).toLocaleString('pl-PL')} kg`;
+      $('kpiVolumeDiff').textContent = count > 0 ? `śr. ${avgVol.toLocaleString('pl-PL')} kg / trening` : 'brak treningów w okresie';
+      $('kpiVolumeDiff').style.color = 'var(--muted)';
+      $('kpiSets').textContent = totalSets;
+      $('kpiReps').textContent = `${totalReps} powtórzeń`;
+      $('kpiTopSet').textContent = `${bestTop} kg`;
+      $('kpiTopSetEx').textContent = bestEx.length > 26 ? bestEx.slice(0, 26) + '…' : bestEx;
+      $('kpiCountLabel').textContent = 'Treningi w okresie';
+      $('kpiCount').textContent = count;
+      $('kpiCountSub').textContent = `${startISO.slice(5)} → ${endISO.slice(5)}`;
+    }
+
+    function renderChartSelect() {
+      const sel = $('chartExerciseSelect');
+      const prevVal = sel.value;
+      const names = [...new Set(draftExercises.map(e => e.name))];
+      sel.innerHTML = '';
+      names.forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n;
+        opt.textContent = n.length > 42 ? n.slice(0, 42) + '…' : n;
+        sel.appendChild(opt);
+      });
+      if (names.includes(prevVal)) sel.value = prevVal;
+    }
+
+    function renderChart() {
+      const exName = $('chartExerciseSelect').value;
+      const history = state.workouts
+        .filter(w => w.plan === currentPlan)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const labels = [];
+      const topSets = [];
+      const volumes = [];
+
+      history.forEach(w => {
+        const found = w.exercises.find(e => e.name === exName);
+        if (found) {
+          labels.push(w.date.slice(5));
+          topSets.push(getExTopSet(found));
+          volumes.push(getExVolume(found));
+        }
+      });
+
+      const ctx = $('progressChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      if (typeof Chart === 'undefined') return;
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Top Set (kg)',
+              data: topSets,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.15)',
+              tension: 0.3,
+              yAxisID: 'y',
+              fill: true
+            },
+            {
+              label: 'Tonaż (kg)',
+              data: volumes,
+              borderColor: '#22c55e',
+              borderDash: [4, 3],
+              tension: 0.3,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#8b94a7', boxWidth: 10, font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: '#8b94a7', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: {
+              position: 'left',
+              ticks: { color: '#93c5fd', font: { size: 11 } },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            },
+            y1: {
+              position: 'right',
+              ticks: { color: '#86efac', font: { size: 11 } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    function renderHistory() {
+      const tbody = $('historyBody');
+      tbody.innerHTML = '';
+      const latest = [...state.workouts]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 5);
+
+      if (latest.length === 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td colspan="5" class="muted" style="text-align:center; padding:10px;">Brak zapisanych treningów</td>';
+        tbody.appendChild(tr);
+        return;
+      }
+
+      latest.forEach(w => {
+        const tr = document.createElement('tr');
+        const setsCount = w.exercises.reduce((a, e) => a + (e.sets?.length || 0), 0);
+        const vol = Math.round(getWorkoutVolume(w.exercises));
+        tr.innerHTML = `
+          <td>${w.date}</td>
+          <td><span class="badge">${w.plan}</span></td>
+          <td>${setsCount}</td>
+          <td><b>${vol.toLocaleString('pl-PL')} kg</b></td>
+          <td class="col-actions"><button class="btn-del-row" title="Usuń ten trening">×</button></td>
+        `;
+        tr.addEventListener('click', () => loadDraft(w.plan, w.date));
+        tr.querySelector('.btn-del-row').addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteWorkout(w.plan, w.date);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Event listeners
+    document.querySelectorAll('.plan-tab').forEach(btn => {
+      btn.addEventListener('click', () => loadDraft(btn.dataset.plan, currentDate));
+    });
+
+    document.querySelectorAll('.period-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentPeriod = btn.dataset.period;
+        document.querySelectorAll('.period-tab').forEach(b => b.classList.toggle('active', b === btn));
+        renderStats();
+      });
+    });
+
+    $('workoutDate').addEventListener('change', (e) => {
+      if (e.target.value) loadDraft(currentPlan, e.target.value);
+    });
+
+    $('addExBtn').addEventListener('click', () => {
+      const name = $('newExInput').value.trim();
+      if (!name) return;
+      draftExercises.push({ name, done: false, sets: [{ w: 20, r: 10 }, { w: 20, r: 10 }] });
+      state.templates[currentPlan] = deepClone(draftExercises).map(({ name, sets }) => ({ name, sets }));
+      saveState();
+      $('newExInput').value = '';
+      renderExercises();
+      renderChartSelect();
+      renderStats();
+      renderChart();
+      markDirty();
+      showToast(`Dodano "${name}" — kliknij „Zapisz trening”, aby utrwalić w historii`);
+    });
+
+    $('newExInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('addExBtn').click();
+    });
+
+    $('chartExerciseSelect').addEventListener('change', renderChart);
+
+    $('saveBtn').addEventListener('click', () => {
+      const existingIdx = state.workouts.findIndex(w => w.plan === currentPlan && w.date === currentDate);
+      const record = {
+        id: `${currentPlan}-${currentDate}`,
+        date: currentDate,
+        plan: currentPlan,
+        exercises: deepClone(draftExercises)
+      };
+      if (existingIdx >= 0) state.workouts[existingIdx] = record;
+      else state.workouts.push(record);
+
+      state.templates[currentPlan] = deepClone(draftExercises).map(({ name, sets }) => ({ name, sets }));
+      saveState();
+      hasUnsavedChanges = false;
+      const timeStr = new Date().toTimeString().slice(0, 5);
+      setSaveStatus('saved', `✓ Zapisano (${draftExercises.length} ćw., ${timeStr})`);
+      updateDeleteCurrentBtn();
+      renderStats();
+      renderChart();
+      renderHistory();
+      showToast(`✓ Zapisano Trening ${currentPlan} (${currentDate}) — ${draftExercises.length} ćwiczeń`);
+    });
+
+    $('deleteCurrentBtn').addEventListener('click', () => {
+      deleteWorkout(currentPlan, currentDate);
+    });
+
+    $('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dziennik-treningowy-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $('importBtn').addEventListener('click', () => $('importFile').click());
+    $('importFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.templates || !Array.isArray(parsed.workouts)) throw new Error();
+          state = parsed;
+          saveState();
+          loadDraft(currentPlan, currentDate);
+          showToast('Zaimportowano dane!');
+        } catch {
+          alert('Nieprawidłowy plik JSON.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    $('resetBtn').addEventListener('click', () => {
+      if (confirm('Przywrócić Twój domyślny plan A/B/C/D i wyczyścić zapisane treningi?')) {
+        state = createSeedState();
+        saveState();
+        loadDraft('A', todayISO());
+        showToast('Przywrócono Twój domyślny plan');
+      }
+    });
+
+    // Obsługa modalu techniki
+    $('guideCloseBtn').addEventListener('click', closeExerciseGuide);
+    $('guideDoneBtn').addEventListener('click', closeExerciseGuide);
+    $('guideModal').addEventListener('click', (e) => {
+      if (e.target.id === 'guideModal') closeExerciseGuide();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeExerciseGuide();
+    });
+
+    // Start
+    loadDraft('A', currentDate);
+  </script>
+</body>
+</html>
